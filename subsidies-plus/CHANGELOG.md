@@ -4,6 +4,13 @@ The full changelog, shown on https://darthbane426.github.io/subsidies-plus/#chan
 file; the "Unreleased" section stays off the page until it gets its version number). The mod.io changelog is short:
 the new subsidies, then "Tweaks and bug fixes" with a link to the page.
 
+## 1.3.2
+### Fixes
+- Settlements (Island, Mountain, Fishing, Farm and Railway Settlement) now pay the money their offer promises on acceptance; it was never paid, though a failed founding took it back. A running settlement accepted before gets it once when the game is loaded.
+- Mountain Settlement: a town the game spreads down the slopes (parts of it far from the mountain top) is removed right after the founding, the offer ends without a fine, and that site is never offered again. Mountain sites now need room for the whole town on the top, and the roomiest come first.
+- Mountain and Farm Settlement: a mine or farm that could not be built is tried again after a few moments instead of a game day, which never passed while the game was paused.
+- Before a settlement is founded, its subsidy window names the nearest town as "near …", not as if it were the settlement.
+
 ## 1.3.1
 ### Fixes
 - Workers' Settlement: the new town is founded big enough for its industries, and the workers it has to send follow its size: at most half of its residents in all, shared by the industries and fixed once the town has residents. Running contracts get their numbers on the next check.
