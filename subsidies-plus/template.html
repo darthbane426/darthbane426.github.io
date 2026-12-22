@@ -37,8 +37,39 @@
 .time-limit .tip-btn { color: inherit; }
 .lanes-sign { display: inline-flex; gap: 3px; vertical-align: -0.1em; margin-right: 0.35rem; }
 .lanes-sign span { width: 4px; height: 0.95rem; background: var(--task); border-radius: 1px; }
+.icon .glyph-fallback { color: var(--tile-ink); font-family: var(--display); font-weight: 700; font-size: 1.25rem; line-height: 1; letter-spacing: 0.02em; }
+.guide-sec { margin-top: 2.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.guide-sec h2 { font-family: var(--display); font-weight: 700; font-size: 1.6rem; margin: 0; }
+.guide-sec h3 { font-family: var(--display); font-weight: 700; font-size: 1.2rem; margin: 0.5rem 0 0.25rem; }
+.guide-sec p { margin: 0; max-width: 52rem; }
+.guide-sec .rules-list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; max-width: 52rem; }
+.guide-sec .note { display: block; color: var(--muted); font-size: 0.86rem; margin-top: 0.2rem; }
+.guide-sec .table-scroll { background: var(--panel); }
+.text-table { min-width: 28rem; }
+.text-table th, .text-table td { text-align: left; white-space: normal; vertical-align: top; }
+.text-table th.num, .text-table td.num { text-align: right; white-space: nowrap; }
+.text-table .base-tag { display: block; color: var(--muted); font-size: 0.82rem; font-weight: 400; }
+.tier-hard { color: var(--upfront); font-weight: 600; }
+.pts-good { color: var(--good); font-weight: 600; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pts-bad { color: var(--bad); font-weight: 600; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .help pre { margin: 0.5rem 0; padding: 0.75rem 1rem; overflow-x: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; font-size: 0.85rem; }
 .help .note { display: block; color: var(--muted); font-size: 0.85rem; }
+/* Menu under the header: one item per part of the guide, the shown part underlined. It sticks to the top and the
+   settings bar of Subsidies sticks right below it. */
+.menu { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--panel); border-block: 1px solid var(--rule); }
+.menu .wrap { display: flex; gap: 1.5rem; overflow-x: auto; scrollbar-width: thin; }
+.menu a {
+  flex: none; padding: 0.55rem 0 calc(0.55rem - 3px); border-bottom: 3px solid transparent;
+  font-family: var(--display); font-weight: 600; font-size: 1.1rem; line-height: 1.2; color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.menu a:hover { color: var(--ink); }
+.menu a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--tile); }
+.menu a:focus-visible { outline: 2px solid var(--tile); outline-offset: -2px; }
+.settings { top: calc(env(safe-area-inset-top, 0px) + var(--menu-h, 0px)); border-top: 0; }
+.panel { padding-bottom: 3rem; }
+#subsidies { padding-bottom: 0; }
+.panel > .guide-sec:first-child, .panel > .changelog:first-child { margin-top: 1.5rem; }
+:where(.panel [id]) { scroll-margin-top: calc(var(--menu-h, 3rem) + 1.5rem); }
 </style>
 
 <!--SITE_NAV-->
@@ -46,16 +77,33 @@
 <header class="top wrap">
   <div class="brand">
     <h1 aria-label="Subsidies+ Docs"><span class="logo" aria-hidden="true">S</span><span aria-hidden="true">ubsidies<span class="plus">+</span><span class="docs">Docs</span></span></h1>
-    <p class="tagline">Transport Fever 3 mod that adds 20 new subsidies to the game.</p>
+    <p class="tagline">Transport Fever 3 mod that adds 22 new subsidies to the game.</p>
   </div>
-  <p class="intro">Set your difficulty and game year above the list; the amounts follow.</p>
+  <p class="intro" id="intro">Set your game difficulty, offer tier and game year above the list, the amounts follow.</p>
 </header>
 
+<nav class="menu" aria-label="Guide">
+  <div class="wrap">
+    <a href="#subsidies">Subsidies</a>
+    <a href="#offer-difficulty">Difficulty</a>
+    <a href="#reputation">Reputation</a>
+    <a href="#subsidy-office">Subsidy Office</a>
+    <a href="#mod-settings">Mod settings</a>
+    <a href="#help">Help</a>
+    <a href="#changelog">Changelog</a>
+  </div>
+</nav>
+
+<div class="panel" id="subsidies">
 <div class="settings" role="region" aria-label="Game settings">
   <div class="wrap">
     <div class="field">
-      <span class="label" id="difficulty-label">Difficulty</span>
+      <span class="label" id="difficulty-label">Game difficulty</span>
       <div class="segmented" role="group" aria-labelledby="difficulty-label" id="difficulty"></div>
+    </div>
+    <div class="field">
+      <span class="label" id="tier-label">Offer tier<span id="tier-tip"></span></span>
+      <div class="segmented" role="group" aria-labelledby="tier-label" id="tier"></div>
     </div>
     <div class="field">
       <label class="label" for="year">Game year</label>
@@ -81,15 +129,138 @@
   <div class="tiles" id="tiles"></div>
   <article class="detail" id="detail" aria-live="polite"></article>
 </main>
+</div>
 
+<div class="panel">
+<section class="wrap guide-sec" id="offer-difficulty">
+  <h2>Difficulty</h2>
+  <ul class="rules-list">
+    <li>Every offer is Easy, Medium or <span class="tier-hard">Hard</span>.</li>
+    <li>Higher game subsidy risk makes <span class="tier-hard">Hard</span> offers likelier.<span class="note">Each running subsidy beyond the first shifts the odds further toward Hard.</span></li>
+  </ul>
+  <h3>Offer odds by game subsidy risk</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Subsidy risk</th><th class="num">Easy</th><th class="num">Medium</th><th class="num"><span class="tier-hard">Hard</span></th></tr></thead>
+      <tbody>
+        <tr><td>Easy</td><td class="num">56 %</td><td class="num">38 %</td><td class="num">6 %</td></tr>
+        <tr><td>Normal</td><td class="num">30 %</td><td class="num">50 %</td><td class="num">20 %</td></tr>
+        <tr><td>Hard</td><td class="num">14 %</td><td class="num">48 %</td><td class="num">38 %</td></tr>
+        <tr><td>Very Hard</td><td class="num">6 %</td><td class="num">37 %</td><td class="num">58 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <span class="note">Rounded odds with up to one subsidy running.</span>
+  <h3>Money, fines and reputation points by tier</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Offer tier</th><th class="num">Money &amp; fine</th><th class="num">Fulfilled</th><th class="num">Failed</th></tr></thead>
+      <tbody>
+        <tr><td>Easy</td><td class="num">×0.75</td><td class="num pts-good">+1</td><td class="num pts-bad">−6</td></tr>
+        <tr><td>Medium</td><td class="num">×1</td><td class="num pts-good">+2</td><td class="num pts-bad">−7</td></tr>
+        <tr><td class="tier-hard">Hard</td><td class="num">×1.5</td><td class="num pts-good">+3</td><td class="num pts-bad">−8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <span class="note">A 2× income reward lasts longer on <span class="tier-hard">Hard</span>.</span>
+  <h3>What each tier changes by type</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Subsidy</th><th>Easy</th><th>Medium</th><th class="tier-hard">Hard</th></tr></thead>
+      <tbody id="tier-table-body"></tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<div class="panel">
+<section class="wrap guide-sec" id="reputation">
+  <h2>Subsidy reputation</h2>
+  <ul class="rules-list">
+    <li>Five levels, from 0 to 90 points.</li>
+    <li>Every subsidy in the game counts, base-game and mod types alike.<span class="note">A subsidy without a tier (another mod's) counts as Medium. One that ends without a fine counts 0.</span></li>
+    <li>A game saved before 2.0 starts at Level 2 from company rank Mechanic, at Level 3 from Coordinator.</li>
+  </ul>
+  <h3>How points change</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Outcome</th><th class="num">Easy</th><th class="num">Medium</th><th class="num"><span class="tier-hard">Hard</span></th></tr></thead>
+      <tbody>
+        <tr><td>Fulfilled</td><td class="num pts-good">+1</td><td class="num pts-good">+2</td><td class="num pts-good">+3</td></tr>
+        <tr><td>Failed</td><td class="num pts-bad">−6</td><td class="num pts-bad">−7</td><td class="num pts-bad">−8</td></tr>
+        <tr><td>Deadline extended<span class="note">Adds 25 % more time once per subsidy, for half the fine (capped at a quarter of the reward money, or scaled by era and tier if there is no fine) and points</span></td><td class="num pts-bad">−1</td><td class="num pts-bad">−2</td><td class="num pts-bad">−3</td></tr>
+        <tr><td>Offer declined</td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td></tr>
+        <tr><td>Offer expired</td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Levels and unlocks</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Level</th><th class="num">Points</th><th>Subsidy Office</th><th>Subsidies unlocked</th></tr></thead>
+      <tbody>
+        <tr><td>Level 1</td><td class="num">0</td><td>Entrance Hall</td><td>Connect Towns, Supply Industry, Supply Town, Transport Workers, Industry Expansion, New Market, Rail Connection, Tram Network</td></tr>
+        <tr><td>Level 2</td><td class="num">20</td><td>Superstructure</td><td>Eco Contract, Farm Settlement, Industry Partnership, Prospecting Contract, Transfer Hub</td></tr>
+        <tr><td>Level 3</td><td class="num">40</td><td>High Wing</td><td>Fishing Settlement, Forgotten Town, Investment Contract, Regional Network, Traffic Relief, Workers' Settlement</td></tr>
+        <tr><td>Level 4</td><td class="num">60</td><td>External Lifts</td><td>Forgotten Town: Industry, Island Settlement, Non-stop Express, Railway Settlement, World Exposition</td></tr>
+        <tr><td>Level 5</td><td class="num">80</td><td>—</td><td>Highway Concession, Mountain Settlement</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<div class="panel">
+<section class="wrap guide-sec" id="subsidy-office">
+  <h2>Subsidy Office</h2>
+  <ul class="rules-list">
+    <li>Built from the Landmarks menu, one office per game.</li>
+    <li>Starts with the Entrance Hall. Add the other three modules above it with Configure.</li>
+    <li>Each module adds +1 to Max active subsidies, up to +4 in all.<span class="note">Only modules at or below your reputation level count. Modules above a lost level stay standing and count again when you reach their level.</span></li>
+    <li>Employs 6 workers per module (24 in all) and has no upkeep.</li>
+    <li>Two looks: until 1960 and from 1960.<span class="note">Any module placed above a modern (from 1960) module must also be from 1960.</span></li>
+    <li>Mod setting Subsidies at a time (2–7, default 4) sets the base limit before office modules.<span class="note">Shown in the game as Max active subsidies. Settlements use their own Settlements at a time limit (1–4 or No limit, default 2).</span></li>
+  </ul>
+  <h3>Modules</h3>
+  <div class="table-scroll">
+    <table class="text-table">
+      <thead><tr><th>Module</th><th>Unlocks at</th><th class="num">Price</th></tr></thead>
+      <tbody>
+        <tr><td>Entrance Hall</td><td>Level 1</td><td class="num">$5 M</td></tr>
+        <tr><td>Superstructure</td><td>Level 2</td><td class="num">$7 M</td></tr>
+        <tr><td>High Wing</td><td>Level 3</td><td class="num">$9 M</td></tr>
+        <tr><td>External Lifts</td><td>Level 4</td><td class="num">$11 M</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<div class="panel">
+<section class="wrap guide-sec" id="mod-settings">
+  <h2>Mod settings</h2>
+  <ul class="rules-list">
+    <li>Subsidies+ frequency (Rare, Normal, Often, default Normal): about 30, 50 and 70 % of all offers come from the new subsidy types.<span class="note">Counted over the types your reputation level has unlocked and you left on.</span></li>
+    <li>Settlement subsidies (Off / On, default On): switches all settlement subsidies on or off together.<span class="note">Settlements come by their own timer.</span></li>
+    <li>Settlements at a time (1–4 or No limit, default 2): how many settlement subsidies can be open at once, offered or running.</li>
+    <li>Subsidies at a time (2–7, default 4): base max active subsidies before Subsidy Office modules.</li>
+    <li>Each new subsidy type has its own On/Off switch.</li>
+  </ul>
+</section>
+</div>
+
+<div class="panel">
 <section class="wrap changelog help" id="help">
   <h2>Help</h2>
   <p>A subsidy that can no longer be done can be removed without a fine in the game console:</p>
   <pre><code>api.cmd.sendCommand(api.cmd.makeScriptingSendEventCmd("", "Subvention", "_debugDespawn", { index = 1 }))</code></pre>
   <span class="note">index = the subsidy's place in your list of accepted subsidies, from the top.</span>
 </section>
+</div>
 
+<div class="panel">
 <!--CHANGELOG-->
+</div>
 
 <footer class="wrap">
   <p>Subsidies+ is in beta and the numbers are still being tuned.</p>
@@ -109,15 +280,20 @@ const MOD = {
     { id: "hard", label: "Hard", risk: 2, infraCost: 1.25, infraMaint: 1.25, productivity: 0.75 },
     { id: "veryhard", label: "Very Hard", risk: 3, infraCost: 1.5, infraMaint: 1.5, productivity: 0.5 },
   ],
+  tiers: [
+    { id: "easy", label: "Easy", money: 0.75, share: 0.15 },
+    { id: "medium", label: "Medium", money: 1, share: 0.4 },
+    { id: "hard", label: "Hard", money: 1.5, share: 0.75 },
+  ],
   scales: [0.5, 0.75, 1, 1.25, 1.5],
   productivities: [0.5, 0.75, 1, 1.5, 2],
-  townDeliveryShare: [0.25, 0.4, 0.5, 0.6], // of what the town takes in during the contract, +-20 %
   minDelivery: 10,
   minRewardShare: 0.25,
+  hardBoostFactor: 1.5,
   investment: {
     workMonths: [24, 36],
     travelMonthsMax: 24,
-    referenceUnits: [90, 300, 370, 450],
+    referenceUnits: 300,
     // A new factory's yearly output at industry productivity 1 (measured 48 to 225 at 0.75).
     factoryOutput: [64, 300],
     rewards: [
@@ -133,14 +309,14 @@ const MOD = {
   highway: {
     minResidents: 1000,
     minDistance: 5000,
-    contractMonths: [36, 60],
+    monthsByTier: { easy: [48, 60], medium: [36, 60], hard: [36, 48] },
+    marginByTier: { easy: 1.1, medium: 1.2, hard: 1.4 },
     accessMaxLength: 1000,
     maxDetour: 1.5,
     graceDays: 30,
     lanes: [[0, 1], [2000, 2], [4000, 3]],
     buildPerMetreAndLane: 39,
     upkeepPerMetreAndLane: 78,
-    margin: 1.2,
     years: 12,
     townExperience: [25, 50],
     distances: [5000, 8000, 12000, 16000, 20000],
@@ -149,32 +325,36 @@ const MOD = {
   },
 };
 
+const TIERS_BY_ID = Object.fromEntries(MOD.tiers.map(t => [t.id, t]));
+
 // Tiles sorted by name. rules() gives the four blocks of a type for the current settings; extra()
-// adds a chart or table below them. rank is the company rank from which the type is offered.
+// adds a chart or table below them. level is the subsidy reputation level from which the type is offered.
 const TYPES = [
-  { id: "investment_contract", rank: "Mechanic", name: "Investment Contract", pitch: "A town wants goods nobody supplies.", rules: investmentRules, extra: investmentExtra },
-  { id: "prospecting_contract", rank: "Mechanic", name: "Prospecting Contract", pitch: "A raw material with no source nearby.", rules: prospectingRules },
-  { id: "regional_network", rank: "Mechanic", name: "Regional Network", pitch: "3–4 neighbouring towns want one region.", rules: regionalRules },
-  { id: "eco_contract", rank: "Mechanic", name: "Eco Contract", pitch: "A factory you serve pollutes a town.", rules: ecoRules },
-  { id: "rail_connection", name: "Rail Connection", pitch: "Towns linked only by bus want a train.", rules: railRules },
-  { id: "tram_network", name: "Tram Network", pitch: "A growing town wants trams.", rules: tramRules },
-  { id: "industry_expansion", name: "Industry Expansion", pitch: "An industry you serve could grow.", rules: expansionRules },
-  { id: "traffic_relief", rank: "Mechanic", name: "Traffic Relief", pitch: "A town is choking on traffic.", rules: trafficRules },
-  { id: "workers_settlement", rank: "Coordinator", name: "Workers' Settlement", pitch: "Founds a brand-new town next to remote industries.", rules: settlementRules },
-  { id: "new_market", name: "New Market", pitch: "Goods that nobody around buys.", rules: marketRules },
-  { id: "transfer_hub", rank: "Mechanic", name: "Transfer Hub", pitch: "A town wants to be a transfer hub.", rules: hubRules },
-  { id: "world_exposition", rank: "Coordinator", name: "World Exposition", pitch: "An 18-month world's fair.", rules: expositionRules },
-  { id: "intercity_express", rank: "Coordinator", name: "Non-stop Express", pitch: "Two distant towns want a non-stop train.", rules: expressRules },
-  { id: "highway_concession", rank: "Coordinator", name: "Highway Concession", pitch: "Two distant towns want a highway.", rules: highwayRules, extra: highwayExtra },
-  { id: "industry_partnership", rank: "Mechanic", name: "Industry Partnership", pitch: "A factory nobody serves offers a deal.", rules: partnershipRules },
-  { id: "island_town", rank: "Coordinator", name: "Island Settlement", pitch: "Founds a new town on an empty island.", rules: islandRules },
-  { id: "mountain_town", rank: "Coordinator", name: "Mountain Settlement", pitch: "A mining town high in the mountains.", rules: mountainRules },
-  { id: "fishing_town", rank: "Coordinator", name: "Fishing Settlement", pitch: "A town on the coast by unused fishing grounds.", rules: fishingRules },
-  { id: "farm_town", rank: "Coordinator", name: "Farm Settlement", pitch: "A farming town on open plains, with new farms.", rules: farmRules },
-  { id: "junction_town", rank: "Coordinator", name: "Railway Settlement", pitch: "A new town halfway along a railway.", rules: junctionRules },
+  { id: "investment_contract", level: 3, name: "Investment Contract", pitch: "A town wants goods nobody supplies.", rules: investmentRules, extra: investmentExtra },
+  { id: "prospecting_contract", level: 2, name: "Prospecting Contract", pitch: "A raw material with no source nearby.", rules: prospectingRules },
+  { id: "regional_network", level: 3, name: "Regional Network", pitch: "3–4 neighbouring towns want one region.", rules: regionalRules },
+  { id: "eco_contract", level: 2, name: "Eco Contract", pitch: "A factory you serve pollutes a town.", rules: ecoRules },
+  { id: "rail_connection", level: 1, name: "Rail Connection", pitch: "Towns linked only by bus want a train.", rules: railRules },
+  { id: "tram_network", level: 1, name: "Tram Network", pitch: "A growing town wants trams.", rules: tramRules },
+  { id: "industry_expansion", level: 1, name: "Industry Expansion", pitch: "An industry you serve could grow.", rules: expansionRules },
+  { id: "traffic_relief", level: 3, name: "Traffic Relief", pitch: "A town is choking on traffic.", rules: trafficRules },
+  { id: "workers_settlement", level: 3, name: "Workers' Settlement", pitch: "Founds a brand-new town next to remote industries.", rules: settlementRules },
+  { id: "new_market", level: 1, name: "New Market", pitch: "Goods that nobody around buys.", rules: marketRules },
+  { id: "transfer_hub", level: 2, name: "Transfer Hub", pitch: "A town wants to be a transfer hub.", rules: hubRules },
+  { id: "world_exposition", level: 4, name: "World Exposition", pitch: "An 18-month world's fair.", rules: expositionRules },
+  { id: "intercity_express", level: 4, name: "Non-stop Express", pitch: "Two distant towns want a non-stop train.", rules: expressRules },
+  { id: "highway_concession", level: 5, name: "Highway Concession", pitch: "Two distant towns want a highway.", rules: highwayRules, extra: highwayExtra },
+  { id: "industry_partnership", level: 2, name: "Industry Partnership", pitch: "A factory nobody serves offers a deal.", rules: partnershipRules },
+  { id: "island_town", level: 4, name: "Island Settlement", pitch: "Founds a new town on an empty island.", rules: islandRules },
+  { id: "mountain_town", level: 5, name: "Mountain Settlement", pitch: "A mining town high in the mountains.", rules: mountainRules },
+  { id: "fishing_town", level: 3, name: "Fishing Settlement", pitch: "A town on the coast by unused fishing grounds.", rules: fishingRules },
+  { id: "farm_town", level: 2, name: "Farm Settlement", pitch: "A farming town on open plains, with new farms.", rules: farmRules },
+  { id: "junction_town", level: 4, name: "Railway Settlement", pitch: "A new town halfway along a railway.", rules: junctionRules },
+  { id: "forgotten_town", level: 3, glyph: "FT", name: "Forgotten Town", pitch: "An unserved town asks to be brought back to life.", rules: forgottenTownRules },
+  { id: "forgotten_town_industry", level: 4, glyph: "FI", name: "Forgotten Town: Industry", pitch: "A revived town wants a factory of its own.", rules: forgottenTownIndustryRules },
 ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
-const state = { ...MOD.presets[1], year: 1920, open: TYPES[0].id };
+const state = { ...MOD.presets[1], tier: "medium", year: 1920, open: TYPES[0].id };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const inflationAt = year => {
@@ -209,39 +389,42 @@ const n = v => `<span class="num">${fmtInt(v)}</span>`;
 const timeLimit = (a, b, note) => ({ time: a === b ? `${a} months` : `${a}–${b} months`, note });
 const timeYears = (months, note) => ({ time: years(months), note });
 const pct = v => `${Math.round(v * 100)} %`;
-const byRisk = table => table[state.risk];
+const getTier = () => TIERS_BY_ID[state.tier] || TIERS_BY_ID.medium;
+const byTier = table => table[state.tier];
 const years = m => m % 12 === 0 ? `${m / 12} year${m === 12 ? "" : "s"}` : `${m} months`;
 const el = id => document.getElementById(id);
 // Parts of one reward that come together.
 const both = (...parts) => ({ parts });
 // Rewards of which one is picked per offer, each a string or both(...), shown as cards side by side.
 const choice = (...options) => ({ options: options.map(o => o.parts || [o]) });
-const icon = id => `<span class="icon"><img src="${ICONS[id]}" alt=""></span>`;
+const icon = type => `<span class="icon">${ICONS[type.id] ? `<img src="${ICONS[type.id]}" alt="">` : `<span class="glyph-fallback">${type.glyph || type.name[0]}</span>`}</span>`;
 
 // How the money of a reward follows the target: in full from ref units, in proportion below, at least a quarter.
-const scaledMoney = ref => `Full money from a target of ${fmtInt(ref)} units; less in proportion below, at least a quarter.`;
+const scaledMoney = ref => `Full money from a target of ${fmtInt(ref)} units, less in proportion below, at least a quarter.`;
 const XP_TOWN = "20–100 % level progress in the town";
 const XP_EACH = "25–50 % level progress in each town";
-const DIFFICULTY_FREE = "None of these amounts change with difficulty.";
+const RISK_FREE = "Does not change with game subsidy risk, scales with offer tier.";
 
-// A share by risk with the variation of an offer (±20 % of it), as a range ("16–24 %").
+// A share with the variation of an offer (±20 % of it), as a range ("12–18 %").
 const shareRange = share => `${Math.round(share * 80)}–${Math.round(share * 120)} %`;
-// A target from residents: share by risk, clamped.
-const ridesTarget = (shareTable, min, max, of) =>
-  `${shareRange(byRisk(shareTable))} of ${of}, at least ${n(min)}, at most ${n(max)}`;
-// A target from what can be delivered: share by risk of possible units.
-const workShare = () => shareRange(byRisk(MOD.townDeliveryShare));
+// A target from residents: share by tier, clamped.
+const ridesTarget = (share, min, max, of) =>
+  `${shareRange(share)} of ${of}, at least ${n(min)}, at most ${n(max)}`;
+// A target from what can be delivered: share by offer tier of possible units.
+const workShare = () => shareRange(getTier().share);
 
 // The three reward sets of the base subsidies, one picked per offer. income: what the 2× income applies to.
+// A Hard offer's 2× income lasts MOD.hardBoostFactor times as long (subsidies_plus_util setCompletionReward).
 function rewardVariants(set, income, { share = 1, xp = XP_TOWN } = {}) {
   const sets = {
     base: [{ money: [50, 150], xp: true }, { boost: 60, xp: true }, { money: [27, 67], boost: 24 }],
     work: [{ money: [85, 115], xp: true }, { boost: 60, xp: true }, { money: [40, 55], boost: 24 }],
   };
+  const boostFactor = state.tier === "hard" ? MOD.hardBoostFactor : 1;
   return [choice(...sets[set].map(v => {
     const parts = [];
     if (v.money) parts.push(steps(v.money[0], v.money[1], share));
-    if (v.boost) parts.push(`2× income ${income} for ${years(v.boost)}`);
+    if (v.boost) parts.push(`2× income ${income} for ${years(Math.floor(v.boost * boostFactor))}`);
     if (v.xp && xp) parts.push(xp);
     return both(...parts);
   }))];
@@ -252,19 +435,23 @@ const TIP = {
   ranges: "Each offer rolls its own values within these ranges. The offer window in the game shows the exact numbers before you accept.",
   time: "Counts from the day you accept. The contract is fulfilled the moment the task is done, not at the end of the time.",
   level: "Experience towards the town's next level, as in the base game's subsidies: 100 % is a whole level, and more carries into the next one.",
+  subsidyReputation: "Points for fulfilled subsidies. Each level opens new subsidy types, see Reputation in the menu.",
   reputation: "Your reputation in the town, from 0 to 100 %. A loss takes these points off, down to 0 at most. A gain makes up for earlier losses, up to 100 %.",
   income: "The income of the rides or goods named here is doubled for that time.",
   upfront: "Paid when you accept, and yours to keep when you fulfil the contract. If you fail, you pay it back on top of the fine.",
   inflation: "Inflation of the game year: ×1 in 1900, ×4 from 2000. Highway payments stay the same.",
-  risk: "The game's subsidy risk setting. A higher risk asks for bigger targets.",
+  risk: "The game's subsidy risk setting. Only makes Hard offers likelier — tasks and rewards stay the same.",
+  tier: "Each offer is Easy, Medium or Hard. Harder offers ask for more, pay more money and reputation points, and carry larger fines.",
   pollution: "The game's pollution scale, which runs from 60 to 74 dB.",
   booster: "Extra supplies that raise its production, listed under Boosters in the industry window.",
-  timer: "The Subsidies+ frequency stretches it: ×1.5 on Rare, ×⅔ on Often. It rests while the game's subsidies are paused. The mod setting Settlement subsidies: Off turns all settlements off.",
+  timer: "The Subsidies+ frequency stretches it: ×1.5 on Rare, ×⅔ on Often, at least 12 months. After a settlement ends, the timer pauses for 6 months. It rests while the game's subsidies are paused. The mod setting Settlement subsidies: Off turns all settlements off.",
   choice: "One of these, picked at random per offer.",
 };
 // An (i) button that shows text on hover, focus or tap; end: opens to the left, for buttons near the right edge.
 const tip = (text, end) => `<span class="tip${end ? " end" : ""}"><button type="button" class="tip-btn" aria-label="Explain">i</button><span class="tip-text" role="tooltip">${text}</span></span>`;
-const TERMS = [[/level progress/, TIP.level], [/reputation/, TIP.reputation], [/2× income/, TIP.income], [/upfront money/i, TIP.upfront]];
+// "Subsidy reputation" has a tip of its own, the town's reputation keeps the other.
+const TERMS = [[/level progress/, TIP.level], [/subsidy reputation/i, TIP.subsidyReputation],
+  [/(?<![Ss]ubsidy )reputation/, TIP.reputation], [/2× income/, TIP.income], [/upfront money/i, TIP.upfront]];
 // Adds the (i) of each term after its first mention in a line. Tooltips go in as placeholders first, so a term
 // inside an explanation is not annotated again.
 function annotate(html) {
@@ -298,41 +485,41 @@ function section(kind, title, items, note) {
   return `<section class="sec ${kind}"><h3>${title}${rangesTip}</h3>${renderList(items)}${note ? `<span class="note">${note}</span>` : ""}</section>`;
 }
 function head(type, time) {
-  return `<div class="detail-head">${icon(type.id)}<div class="title"><h2>${type.name}</h2><p>${type.pitch}</p></div>${time ? renderTime(time) : ""}</div>`;
+  return `<div class="detail-head">${icon(type)}<div class="title"><h2>${type.name}</h2><p>${type.pitch}</p></div>${time ? renderTime(time) : ""}</div>`;
 }
 
 // ---- Investment Contract
 
 function investmentTargets() {
-  const inv = MOD.investment, share = byRisk(MOD.townDeliveryShare);
+  const inv = MOD.investment, share = getTier().share;
   const low = Math.max(MOD.minDelivery, Math.floor(inv.factoryOutput[0] * state.productivity * inv.workMonths[0] / 12 * share * 0.8));
   const high = Math.floor(inv.factoryOutput[1] * state.productivity * inv.workMonths[1] / 12 * share * 1.2);
   return [low, high];
 }
 
 function investmentRules() {
-  const inv = MOD.investment;
+  const inv = MOD.investment, tier = getTier();
   const [low, high] = investmentTargets();
-  const ref = byRisk(inv.referenceUnits);
+  const ref = inv.referenceUnits;
   const factory = inv.factoryCostByTier.map(c => inv.factoryCostFactor * c * costCurveAt(state.year) * state.infraCost);
   return {
     offer: [
       "A town asks for goods it gets from nobody at all.",
-      "The economy has a factory that makes them.",
-      "Each town is offered each kind of goods only once per game, whether you accept or not.",
+      "The economy has a factory that makes them, and every input of one of its recipes is made on the map.",
+      "Each town is offered each kind of goods once, a declined offer returns once.",
     ],
     accept: ["The factory is built next to the town for free."],
     task: [
       `Deliver ${n(low)}–${n(high)} units of its goods to the town.<small>Set by the factory's output (${fmtInt(inv.factoryOutput[0] * state.productivity)}–${fmtInt(inv.factoryOutput[1] * state.productivity)} units a year, by kind of factory) or the town's demand, whichever is lower.</small>`,
       "Only goods from that factory count.",
       "Supply its inputs by your lines.",
-      timeLimit(inv.workMonths[0], inv.workMonths[1], `plus up to ${inv.travelMonthsMax} months when the factory's inputs come from far away; already included in the time limit of the offer`),
+      timeLimit(inv.workMonths[0], inv.workMonths[1], `plus up to ${inv.travelMonthsMax} months when the factory's inputs come from far away, already included in the time limit of the offer`),
     ],
-    complete: rewardVariants("work", "on deliveries of the goods to the town"),
+    complete: rewardVariants("work", "on deliveries of the goods to the town", { share: tier.money }),
     completeNote: scaledMoney(ref),
     failure: [
       `You pay for the factory: ${money(factory[0], factory[0])}, ${money(factory[1], factory[1])} or ${money(factory[2], factory[2])}<small>twice its build price in ${state.year}, by kind of factory</small>`,
-      `${steps(inv.fine[0], inv.fine[1])} fine<small>smaller for a smaller target, like the reward</small>`,
+      `${steps(inv.fine[0], inv.fine[1], tier.money)} fine<small>smaller for a smaller target, like the reward</small>`,
       `−${inv.reputation[0]} to −${inv.reputation[1]} % reputation in the town`,
     ],
     failureNote: "The factory stays, whether you fulfil the contract or not.",
@@ -340,19 +527,19 @@ function investmentRules() {
 }
 
 function investmentExtra() {
-  const inv = MOD.investment;
-  const ref = byRisk(inv.referenceUnits);
+  const inv = MOD.investment, tier = getTier();
+  const ref = inv.referenceUnits;
   const [r1, r3] = [inv.rewards[0].money, inv.rewards[2].money];
   const rows = [[ref / 4, MOD.minRewardShare, "or fewer"], [ref / 2, 0.5, ""], [ref, 1, "or more"]].map(([units, share, suffix]) => `<tr>
       <td><span class="num">${fmtInt(units)}</span> ${suffix}</td>
-      <td>${steps(r1[0], r1[1], share)}</td>
-      <td>${steps(r3[0], r3[1], share)}</td>
-      <td class="fine">${steps(inv.fine[0], inv.fine[1], share)}</td>
+      <td>${steps(r1[0], r1[1], share * tier.money)}</td>
+      <td>${steps(r3[0], r3[1], share * tier.money)}</td>
+      <td class="fine">${steps(inv.fine[0], inv.fine[1], share * tier.money)}</td>
     </tr>`).join("");
   return {
     html: `<div class="extra">
       <h3>Reward and fine by target (examples)</h3>
-      <p class="hint">Money of the first and the third reward, and the fine without the factory, for a few targets at this difficulty and year.</p>
+      <p class="hint">Money of the first and the third reward, and the fine without the factory, for a few targets at this difficulty, tier and year.</p>
       <div class="table-scroll"><table>
         <thead><tr><th>Units asked for</th><th>Money</th><th>Money with 2× income</th><th>Fine</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -364,24 +551,25 @@ function investmentExtra() {
 // ---- Prospecting Contract
 
 function prospectingRules() {
-  const ref = byRisk([40, 130, 160, 195]);
+  const tier = getTier();
+  const ref = 130;
   return {
     offer: [
       "A town asks for a raw material it gets from nobody at all.",
       "No industry makes it in the town's region: the town and its two nearest towns.",
       "The material can be prospected in this economy.",
-      "Each town is offered each material only once per game.",
+      "Each town is offered each material once, a declined offer returns once.",
     ],
-    accept: ["A free prospection for the material starts near the town; no permit needed.", "If a deposit is found, the new industry is built for free."],
+    accept: ["A free prospection for the material starts near the town, no permit needed.", "If a deposit is found, the new industry is built for free."],
     task: [
       `Deliver the material to the town.<small>${workShare()} of what the town takes in, or of what one new industry makes if that is less, over the contract time minus the 6 months of prospecting.</small>`,
       "Material from any source counts, from acceptance on.",
       timeLimit(18, 30),
     ],
-    complete: rewardVariants("work", "on deliveries of the material to the town", { share: 0.6 }),
+    complete: rewardVariants("work", "on deliveries of the material to the town", { share: 0.6 * tier.money }),
     completeNote: scaledMoney(ref),
     failure: [
-      `${steps(40, 80, 0.6)} fine<small>scaled like the reward</small>`,
+      `${steps(40, 80, 0.6 * tier.money)} fine<small>scaled like the reward</small>`,
       "−10 to −50 % reputation in the town",
       "Nothing found: no penalty.",
     ],
@@ -391,28 +579,38 @@ function prospectingRules() {
 // ---- Regional Network
 
 function regionalRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { townsText: "3 towns", pairsText: "3 pairs for 3 towns", rides: 0.15, months: [30, 42], timeNote: null, has3: true, has4: false },
+    medium: { townsText: "3 or 4 towns", pairsText: "3 pairs for 3 towns, 6 for 4", rides: 0.25, months: [30, 54], timeNote: "3 towns 30–42 months, 4 towns 42–54 months", has3: true, has4: true },
+    hard: { townsText: "4 towns", pairsText: "6 pairs for 4 towns", rides: 0.35, months: [42, 54], timeNote: null, has3: false, has4: true },
+  });
+  const upfrontParts = [];
+  if (t.has3) upfrontParts.push(`${steps(50, 150, 0.5 * tier.money)} or ${steps(27, 67, 0.5 * tier.money)}${t.has4 ? " for 3 towns" : ""}`);
+  if (t.has4) upfrontParts.push(`${steps(50, 150, 0.625 * tier.money)} or ${steps(27, 67, 0.625 * tier.money)}${t.has3 ? " for 4" : ""}`);
+  const completeShare = (t.has3 ? 1.5 : 1.5 * 1.25) * tier.money;
   return {
     offer: [
-      "A town and its 2 or 3 nearest towns: 3 or 4 towns.",
+      `A town and its nearest neighbours: ${t.townsText}.`,
       "At most one pair of them is already linked by your passenger lines.",
       "The same group comes back at most once per game year.",
     ],
     accept: [
-      `With a money reward: a third of it now, ${steps(50, 150, 0.5)} or ${steps(27, 67, 0.5)} for 3 towns, ${steps(50, 150, 0.625)} or ${steps(27, 67, 0.625)} for 4, the rest when fulfilled`,
-      `With income only: ${steps(30, 75)} now, yours to keep when fulfilled`,
+      `With a money reward: a third of it now, ${upfrontParts.join(", ")}, the rest when fulfilled`,
+      `With income only: ${steps(30, 75, tier.money)} now, yours to keep when fulfilled`,
     ],
     task: [
       "Join all towns by passenger lines. Transfers are allowed, inside the group's towns.",
-      `Carry passengers between every pair of towns: 3 pairs for 3 towns, 6 for 4.<small>Each pair has its own target: ${ridesTarget([0.1, 0.25, 0.35, 0.5], 15, 700, "the smaller town's residents × 2 ÷ number of towns")}.</small>`,
+      `Carry passengers between every pair of towns: ${t.pairsText}.<small>Each pair has its own target: ${ridesTarget(t.rides, 15, 700, "the smaller town's residents × 2 ÷ number of towns")}.</small>`,
       "A trip counts once, for the towns where it starts and ends, however often the passenger changes.",
       "Trips count only while all towns are joined.",
-      timeLimit(30, 54, "3 towns 30–42 months, 4 towns 42–54 months"),
+      timeLimit(t.months[0], t.months[1], t.timeNote),
     ],
-    complete: [...rewardVariants("base", "on rides between the towns", { share: 1.5, xp: null }), XP_EACH],
-    completeNote: "For 3 towns; 4 towns get a quarter more money. Minus the upfront money.",
+    complete: [...rewardVariants("base", "on rides between the towns", { share: completeShare, xp: null }), XP_EACH],
+    completeNote: t.has3 && t.has4 ? "For 3 towns, 4 towns get a quarter more money. Minus the upfront money." : "Minus the upfront money.",
     failure: [
       "You repay the upfront money",
-      `${steps(60, 100)} fine`,
+      `${steps(60, 100, tier.money)} fine`,
       "−10 to −40 % reputation in each town",
     ],
   };
@@ -421,27 +619,29 @@ function regionalRules() {
 // ---- Eco Contract
 
 function ecoRules() {
+  const tier = getTier();
+  const boostMonths = byTier({ easy: 45, medium: 60, hard: 90 });
   return {
     offer: [
       "A factory you serve, shipping or receiving goods, that is not green yet.",
       `The town nearest to it has a pollution of 65 dB${tip(TIP.pollution)} or more, and the factory is within 1.5 km of the town's residential centre.`,
       "Rarer before 1970.",
-      "Each factory is offered only once per game.",
+      "Each factory is offered once, a declined offer returns once.",
     ],
     accept: [
       `You pay ${steps(20, 40)} towards the conversion`,
-      "The factory turns green right away; no permit needed.",
+      "The factory turns green right away, no permit needed.",
     ],
     task: [
       `Ship the factory's goods.<small>${workShare()} of what it makes in the contract time plus what it has in stock.</small>`,
       "To any industry or town, on any of your lines.",
       timeLimit(18, 30),
     ],
-    complete: ["2× income on goods from this factory only, on any line, for 5 years", "10–30 % reputation in the town"],
+    complete: [`2× income on goods from this factory only, on any line, for ${years(boostMonths)}`, "10–30 % reputation in the town"],
     failure: [
-      `${steps(40, 80)} fine`,
+      `${steps(40, 80, tier.money)} fine`,
       "−10 to −50 % reputation in the town",
-      "The factory stays green; the payment towards it is not returned.",
+      "The factory stays green, the payment towards it is not returned.",
     ],
   };
 }
@@ -449,67 +649,86 @@ function ecoRules() {
 // ---- Rail Connection
 
 function railRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { pair: "Two neighbouring towns with at least 200 residents each, at least 2 km apart, each among the two nearest of the other.", rides: 0.1, months: [30, 36] },
+    medium: { pair: "Two neighbouring towns with at least 200 residents each, at least 2 km apart, one among the three nearest of the other.", rides: 0.25, months: [24, 36] },
+    hard: { pair: "Two towns with at least 300 residents each, at least 2 km apart, each among the six nearest of the other.", rides: 0.55, months: [18, 24] },
+  });
   return {
     offer: [
-      "Two neighbouring towns with at least 200 residents each, one among the three nearest of the other.",
+      t.pair,
       "Your bus line links them, no train does.",
       "The same pair comes back at most once per game year.",
     ],
     task: [
-      `Carry passengers between the towns by train.<small>${ridesTarget([0.1, 0.25, 0.35, 0.5], 40, 1200, "the smaller town's residents")}.</small>`,
+      `Carry passengers between the towns by train.<small>${ridesTarget(t.rides, 40, 1200, "the smaller town's residents")}.</small>`,
       "Only trains with stops in both towns count, without a change of train. A feeder bus or tram to the station is fine.",
       "Each boarding counts.",
-      timeLimit(24, 36),
+      timeLimit(t.months[0], t.months[1]),
     ],
-    complete: [...rewardVariants("base", "on train rides between the towns", { xp: null }), XP_EACH],
-    failure: [`${steps(40, 80)} fine`, "−10 to −40 % reputation in each town"],
+    complete: [...rewardVariants("base", "on train rides between the towns", { share: tier.money, xp: null }), XP_EACH],
+    failure: [`${steps(40, 80, tier.money)} fine`, "−10 to −40 % reputation in each town"],
   };
 }
 
 // ---- Tram Network
 
 function tramRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { stops: 2, rides: 0.15, months: [24, 30] },
+    medium: { stops: 3, rides: 0.35, months: [18, 30] },
+    hard: { stops: 4, rides: 0.75, months: [15, 24] },
+  });
   return {
     offer: [
       "A town with at least 400 residents.",
-      "It has no tram line of yours with 3 or more stops in it.",
+      "It has no tram line of yours with 2 or more stops in it.",
       "The same town comes back at most once per game year.",
     ],
     task: [
-      "A tram line with at least 3 stops in the town.",
-      `Tram rides within the town.<small>${ridesTarget([0.15, 0.35, 0.5, 0.7], 40, 1500, "the town's residents")}.</small>`,
+      `A tram line with at least ${t.stops} stops in the town.`,
+      `Tram rides within the town.<small>${ridesTarget(t.rides, 40, 1500, "the town's residents")}.</small>`,
       "Each boarding counts.",
-      timeLimit(18, 30),
+      timeLimit(t.months[0], t.months[1]),
     ],
     complete: [choice(
-      both("2× income on rides within the town on the tram lines for 5 years", XP_TOWN),
-      both(steps(18, 53), "2× income on rides within the town on the tram lines for 2 years", XP_TOWN),
+      both(`2× income on rides within the town on the tram lines for ${years(60 * tier.money)}`, XP_TOWN),
+      both(steps(18, 53, tier.money), `2× income on rides within the town on the tram lines for ${years(24 * tier.money)}`, XP_TOWN),
     )],
-    failure: [`Fine: three quarters of the money, ${steps(18, 53, 0.75)}; with income only ${steps(20, 40)}`, "−10 to −50 % reputation in the town"],
+    failure: [`Fine: three quarters of the money, ${steps(18, 53, 0.75 * tier.money)}, with income only ${steps(20, 40, tier.money)}`, "−10 to −50 % reputation in the town"],
   };
 }
 
 // ---- Industry Expansion
 
 function expansionRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { hold: "One daily check with everything running is enough.", months: [18, 24] },
+    medium: { hold: "Keep all boosts running together for 1 month in a row.", months: [12, 24] },
+    hard: { hold: "Keep all boosts running together for 1 month in a row.", months: [12, 24] },
+  });
   return {
     offer: [
       "You ship goods from an industry that can still grow a level. Any type of industry.",
+      "The industry's boost count sets the tier: 1 is Easy, 2 is Medium, 3 or more is Hard.",
       `At least one of its boosts is not running yet.<small>A booster good${tip(TIP.booster)} it can use is missing, or fewer than half of its workplaces are filled by workers coming by your lines.</small>`,
       "Every booster good it uses is made by some industry on the map, running or not.",
       "There is room for one more building or field next to it.",
-      "This industry has not been offered the subsidy at its current level yet.",
+      "This industry has not been offered the subsidy at its current level yet, a declined offer returns once.",
     ],
     task: [
       "All its boosts run at the same time.<small>Every booster good is in stock or was delivered recently, as the tick in the industry window shows. If the industry has workplaces, at least half of them are filled by workers who came by your lines within the last 2 years, from any town.</small>",
-      "One daily check with everything running is enough.",
-      timeLimit(12, 24),
+      t.hold,
+      timeLimit(t.months[0], t.months[1]),
     ],
     complete: [
       "The industry grows one level for good: one more building or field and a higher output",
-      `${steps(20, 50)}`,
+      `${steps(20, 50, tier.money)}`,
     ],
-    completeNote: `If it can no longer grow by then, you get ${fmtRange(stepsToMoney(60), stepsToMoney(120))} instead of the growth, on top of the money. ${DIFFICULTY_FREE}`,
+    completeNote: `If it can no longer grow by then, you get ${fmtRange(stepsToMoney(60) * tier.money, stepsToMoney(120) * tier.money)} instead of the growth, on top of the money. ${RISK_FREE}`,
     failure: ["−10 to −30 % reputation in the nearest town", "No fine."],
   };
 }
@@ -517,32 +736,38 @@ function expansionRules() {
 // ---- Traffic Relief
 
 function trafficRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { pts: 15, days: 30, months: [30, 36] },
+    medium: { pts: 20, days: 60, months: [24, 36] },
+    hard: { pts: 25, days: 90, months: [24, 30] },
+  });
   return {
     offer: [
       "A town with at least 400 residents and a traffic rating below 50 %.",
       "The same town comes back at most once per game year.",
     ],
     task: [
-      "Raise the town's traffic rating by 20 points over the rating when the offer was made, at most to 90 %.",
-      "Keep it there for 90 days in a row.<small>Checked every 5 days; one reading below restarts the count.</small>",
-      timeLimit(24, 36),
+      `Raise the town's traffic rating by ${t.pts} points over the rating when the offer was made, at most to 90 %.`,
+      `Keep it there for ${t.days} days in a row.<small>Checked every 5 days, one reading below restarts the count.</small>`,
+      timeLimit(t.months[0], t.months[1]),
     ],
-    complete: [choice(both("10–30 % reputation", XP_TOWN), both(steps(20, 60), XP_TOWN))],
-    completeNote: DIFFICULTY_FREE,
+    complete: [choice(both("10–30 % reputation", XP_TOWN), both(steps(20, 60, tier.money), XP_TOWN))],
+    completeNote: RISK_FREE,
     failure: ["−10 to −30 % reputation in the town", "No fine."],
   };
 }
 
 // ---- Settlements: shared rules (subsidies_plus_towns.lua)
 
-const SETTLEMENT_TIMER = `One settlement offer at a time${tip(TIP.timer)}.<small>Every 36, 24, 12 or 6 months by the game's subsidy setting; the type offered least so far first.</small>`;
+const SETTLEMENT_TIMER = `Open settlements up to the Settlements at a time limit${tip(TIP.timer)}.<small>Every 36, 24, 12 or 6 months by the game's subsidy setting, at least 12 months, after a 6-month pause when one ends. The type offered least so far comes first.</small>`;
 const SETTLEMENT_PAUSE = "A site offered before comes back 60 months later at the earliest.";
 const SETTLEMENT_FLAG = "A survey tripod with a flag marks the site while the offer is open.";
 // extra: a further reason the town cannot be founded there, as ", or …".
-const settlementBlocked = (extra = "") => `Site blocked${extra}: no fine, you repay the upfront money; the next site comes as a new offer.`;
+const settlementBlocked = (extra = "") => `Site blocked${extra}: no fine, you repay the upfront money, the next site comes as a new offer.`;
 const settlementTarget = level => `Help the settlement grow into a ${level}.<small>A town founded at that level must grow one level more.</small>`;
 
-// Money of a founded settlement: 60–140 steps times the type's difficulty factor, a third of it on acceptance; the
+// Money of a founded settlement: 60–140 steps times the type's difficulty factor, a third of it on acceptance, the
 // fine is three quarters of the whole reward. maxFactor: the factor of the top of the range, when it varies by offer.
 const settlementSteps = (factor, share = 1, maxFactor = factor) =>
   steps(Math.floor(60 * factor + 1e-6), Math.floor(140 * maxFactor + 1e-6), share);
@@ -564,27 +789,34 @@ const settlementFailure = (factor, maxFactor = factor) => [
 // ---- Workers' Settlement
 
 function settlementRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { workers: 30, months: [36, 45] },
+    medium: { workers: 50, months: [30, 45] },
+    hard: { workers: 60, months: [30, 36] },
+  });
+  const lo = 0.6 * tier.money, hi = 0.9 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
       "2 to 4 industries with workplaces, all within 1.5 km of one of them.",
       "The middle of the group is at least 2 km from the centre of every town.",
-      "At least one of them lacks workers.",
-      "There is a site for the new town.<small>Flat and dry, within 1.2 km of the group's middle, at least 250 m from the industries.</small>",
+      "None of them have workers yet, and none were delivered by your lines in the last 2 years.",
+      "There is a site for the new town.<small>Flat and dry, within 1.2 km of the group's middle, at least 250 m from the industries and 350 m from tracks.</small>",
       "A group offered before comes back 60 months later at the earliest.",
       `${SETTLEMENT_FLAG}<small>Arrows show the industries its residents will work at.</small>`,
     ],
     accept: [
       "A new town is founded by the flag, asking for one commercial and one industrial good.<small>About 2 residents for each worker the industries need. If it does not fit there, up to 4 more sites nearby are tried.</small>",
-      `Upfront money: ${settlementSteps(0.6, 1 / 3, 0.9)}<small>By the number of industries: 2 of them pay 20 % less than 3, and 4 pay 20 % more.</small>`,
+      `Upfront money: ${settlementSteps(lo, 1 / 3, hi)}<small>By the number of industries: 2 of them pay 20 % less than 3, and 4 pay 20 % more.</small>`,
     ],
     task: [
-      "Settlement residents working at every industry at once, coming by your lines.<small>Each industry asks for up to half its workplaces, at most half the settlement's residents in all, fixed once the town has residents. One daily check is enough.</small>",
-      timeLimit(30, 45),
+      `Settlement residents working at every industry at once, coming by your lines.<small>Each industry asks for up to half its workplaces, at most ${t.workers} % of the settlement's residents in all, fixed once the town has residents. One daily check is enough.</small>`,
+      timeLimit(t.months[0], t.months[1]),
     ],
-    complete: settlementComplete(0.6, 0.9),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(0.6, 0.9),
+    complete: settlementComplete(lo, hi),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(lo, hi),
     failureNote: "No town founded: no fine, you repay the upfront money.",
   };
 }
@@ -592,18 +824,25 @@ function settlementRules() {
 // ---- Island Settlement
 
 function islandRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { target: "Hamlet", months: 60 },
+    medium: { target: "Large Hamlet", months: 120 },
+    hard: { target: "Small Village", months: 180 },
+  });
+  const factor = 1 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
-      "An island of 0.2 to 20 km² without a town.",
+      "An island of 0.2 to 20 km² without a town.<small>Site at least 800 m from every industry and 350 m from tracks.</small>",
       SETTLEMENT_PAUSE,
       SETTLEMENT_FLAG,
     ],
-    accept: ["The island settlement is founded on the flagged site.<small>Largest district: residential.</small>", settlementUpfront(1)],
-    task: [settlementTarget("Large Hamlet"), timeYears(120)],
-    complete: settlementComplete(1),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(1),
+    accept: ["The island settlement is founded on the flagged site.<small>Largest district: residential.</small>", settlementUpfront(factor)],
+    task: [settlementTarget(t.target), timeYears(t.months)],
+    complete: settlementComplete(factor),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(factor),
     failureNote: settlementBlocked(),
   };
 }
@@ -611,11 +850,14 @@ function islandRules() {
 // ---- Mountain Settlement
 
 function mountainRules() {
+  const tier = getTier();
+  const months = byTier({ easy: 126, medium: 84, hard: 63 });
+  const factor = 1 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
       "The economy has coal or iron ore mines.",
-      "A flat site among the highest 15 % of the land, with a drop of 150 m around it.<small>At least 1 km from towns and 800 m from industries.</small>",
+      "A flat site among the highest 15 % of the land, with room on top for the whole town and a 150 m drop around it.<small>At least 1 km from towns, 800 m from industries and 350 m from tracks.</small>",
       "Room for a mine nearby.<small>A flat spot 0.5 to 2.5 km away over land, at least 500 m from every industry.</small>",
       SETTLEMENT_PAUSE,
       SETTLEMENT_FLAG,
@@ -624,32 +866,39 @@ function mountainRules() {
       "The mining settlement is founded on the flagged site, with a coal or iron ore mine nearby.<small>Largest district: industrial.</small>",
       "50 % chance of a second mine, if there is room.<small>The mines start with a few fields and grow like the game's own.</small>",
       "The game does not close the new mines while the contract runs.",
-      settlementUpfront(1),
+      settlementUpfront(factor),
     ],
-    task: [settlementTarget("Hamlet"), timeYears(84)],
-    complete: settlementComplete(1),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(1),
-    failureNote: settlementBlocked(", or no room for the first mine"),
+    task: [settlementTarget("Hamlet"), timeYears(months)],
+    complete: settlementComplete(factor),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(factor),
+    failureNote: `${settlementBlocked(", or no room for the first mine")} If the town spills past 600 m from the site, it is removed without a fine and the site never returns.`,
   };
 }
 
 // ---- Fishing Settlement
 
 function fishingRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { target: "Hamlet", months: 60 },
+    medium: { target: "Large Hamlet", months: 120 },
+    hard: { target: "Small Village", months: 180 },
+  });
+  const factor = 0.75 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
       "Fishing grounds whose fish nobody ships, at least 3 km from every town.",
-      "A flat site on the coast within 3 km of them.",
+      "A flat site on the coast within 3 km of them, at least 350 m from tracks.",
       SETTLEMENT_PAUSE,
       SETTLEMENT_FLAG,
     ],
-    accept: ["The fishing settlement is founded on the flagged shore.<small>Largest district: commercial.</small>", "It asks for fish from the start.<small>Instead of one of its first two goods.</small>", settlementUpfront(0.75)],
-    task: [settlementTarget("Large Hamlet"), timeYears(120)],
-    complete: settlementComplete(0.75),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(0.75),
+    accept: ["The fishing settlement is founded on the flagged shore.<small>Largest district: commercial.</small>", "It asks for fish from the start.<small>Instead of one of its first two goods.</small>", settlementUpfront(factor)],
+    task: [settlementTarget(t.target), timeYears(t.months)],
+    complete: settlementComplete(factor),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(factor),
     failureNote: settlementBlocked(),
   };
 }
@@ -657,12 +906,19 @@ function fishingRules() {
 // ---- Farm Settlement
 
 function farmRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { target: "Hamlet", months: 42 },
+    medium: { target: "Large Hamlet", months: 84 },
+    hard: { target: "Small Village", months: 126 },
+  });
+  const factor = 0.6 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
       "The economy has crop farms.",
-      "A flat site in the lowest half of the land.<small>At least 1.5 km from towns and 800 m from industries.</small>",
-      "Room for two farms nearby.<small>0.6 to 2.5 km away over land, 700 m from each other and from every industry.</small>",
+      "A flat site in the lowest half of the land.<small>At least 1.5 km from towns, 800 m from industries and 350 m from tracks.</small>",
+      "Room for two farms nearby.<small>0.9 to 2.5 km away over land, 1.2 km from other towns, 700 m from each other and every industry, and 150 m from streets and tracks.</small>",
       SETTLEMENT_PAUSE,
       SETTLEMENT_FLAG,
     ],
@@ -670,12 +926,12 @@ function farmRules() {
       "The farming settlement is founded on the flagged site, with a crop farm nearby and a second farm if there is room.<small>Largest district: commercial. The farms start with a few fields and grow like the game's own.</small>",
       "It asks for vegetables from the start.<small>In economies with vegetables.</small>",
       "The game does not close the new farms while the contract runs.",
-      settlementUpfront(0.6),
+      settlementUpfront(factor),
     ],
-    task: [settlementTarget("Large Hamlet"), timeYears(84)],
-    complete: settlementComplete(0.6),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(0.6),
+    task: [settlementTarget(t.target), timeYears(t.months)],
+    complete: settlementComplete(factor),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(factor),
     failureNote: settlementBlocked(", or no room for the crop farm"),
   };
 }
@@ -683,6 +939,13 @@ function farmRules() {
 // ---- Railway Settlement
 
 function junctionRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { target: "Hamlet", rides: 0.05, months: 90 },
+    medium: { target: "Hamlet", rides: 0.1, months: 60 },
+    hard: { target: "Large Hamlet", rides: 0.2, months: 120 },
+  });
+  const factor = 0.75 * tier.money;
   return {
     offer: [
       SETTLEMENT_TIMER,
@@ -692,31 +955,111 @@ function junctionRules() {
       SETTLEMENT_PAUSE,
       SETTLEMENT_FLAG,
     ],
-    accept: ["The railway settlement is founded on the flagged site.<small>Largest district: commercial.</small>", settlementUpfront(0.75)],
+    accept: ["The railway settlement is founded on the flagged site.<small>Largest district: commercial.</small>", settlementUpfront(factor)],
     task: [
-      settlementTarget("Hamlet"),
-      `Carry passengers by train between the settlement and each of the two towns.<small>For each town ${ridesTarget([0.05, 0.1, 0.15, 0.2], 30, 400, "the smaller town's residents")}, the same number for both.</small>`,
-      "Rides in either direction count.<small>A line from town to town through the settlement serves both; through passengers count for neither.</small>",
-      timeYears(60),
+      settlementTarget(t.target),
+      `Carry passengers by train between the settlement and each of the two towns.<small>For each town ${ridesTarget(t.rides, 30, 400, "the smaller town's residents")}, the same number for both.</small>`,
+      "Rides in either direction count.<small>A line from town to town through the settlement serves both, through passengers count for neither.</small>",
+      timeYears(t.months),
     ],
-    complete: settlementComplete(0.75),
-    completeNote: DIFFICULTY_FREE,
-    failure: settlementFailure(0.75),
+    complete: settlementComplete(factor),
+    completeNote: RISK_FREE,
+    failure: settlementFailure(factor),
     failureNote: `${settlementBlocked()} A town disappears: no fine, you keep the upfront money.`,
+  };
+}
+
+// ---- Forgotten Town
+
+function forgottenTownRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { levels: 1, passengers: 1, goods: 0.15, months: 48 },
+    medium: { levels: 2, passengers: 2, goods: 0.4, months: 96 },
+    hard: { levels: 3, passengers: 4, goods: 0.75, months: 144 },
+  });
+  return {
+    offer: [
+      "At least a third of the towns on the map are already served.",
+      "An unserved town has earned no experience from service for at least 60 months.",
+      "The same town comes back at most once per game year.",
+    ],
+    accept: [
+      "If the town's commercial or industrial district asks for no goods and has room, it starts asking for one.",
+      settlementUpfront(tier.money),
+    ],
+    task: [
+      `Carry passengers out of the town.<small>${t.passengers}× the town's residents, at least ${n(30)}, at most ${n(3000)}.</small>`,
+      `Deliver the requested commercial and industrial goods.<small>${shareRange(t.goods)} of what each district takes in during the contract.</small>`,
+      `Help the town grow by ${t.levels} level${t.levels > 1 ? "s" : ""}.`,
+      timeYears(t.months),
+    ],
+    complete: [`The rest of ${settlementSteps(tier.money)}`],
+    completeNote: RISK_FREE,
+    failure: [
+      "You repay the upfront money",
+      `${settlementSteps(tier.money, 0.75)} fine`,
+      "−10 to −40 % reputation in the town",
+    ],
+    failureNote: "Any goods demand added at acceptance is removed again.",
+  };
+}
+
+// ---- Forgotten Town: Industry
+
+function forgottenTownIndustryRules() {
+  const inv = MOD.investment, tier = getTier();
+  const t = byTier({
+    easy: { factories: 1, inputKm: 4, second: null },
+    medium: { factories: 1, inputKm: 8, second: "4–10 km away (4–15 km if none nearer)" },
+    hard: { factories: 2, inputKm: 8, second: "8–20 km away (8–30 km if none nearer)" },
+  });
+  const ref = inv.referenceUnits;
+  const factory = inv.factoryCostByTier.map(c => inv.factoryCostFactor * c * costCurveAt(state.year) * state.infraCost);
+  const offer = [
+    "A town whose Forgotten Town contract was fulfilled 12 to 24 months ago.",
+    t.factories === 2
+      ? `Two linked new factories can be built near it whose initial inputs are already made at least ${t.inputKm} km away.`
+      : `A new factory can be built near it whose inputs are already made at least ${t.inputKm} km away.`,
+  ];
+  if (t.second) offer.push(`A second town ${t.second} can buy those goods.`);
+  offer.push("Each revived town is offered this once, a declined offer returns once.");
+  const dest = t.second ? "the town and the second town" : "the town";
+  return {
+    offer,
+    accept: [
+      t.factories === 2 ? "The two linked factories are built near the town for free." : "The factory is built near the town for free.",
+      "Missing goods demands are added to the destinations if their districts have room.",
+    ],
+    task: [
+      `Supply ${t.factories === 2 ? "each factory's" : "its"} inputs by your lines.`,
+      `Deliver the final goods to ${dest}.<small>${workShare()} of what ${t.second ? "each town takes in" : "the town takes in"} over 36 months, capped by what the factory makes.</small>`,
+      `Only goods from ${t.factories === 2 ? "the new second factory" : "that factory"} count.`,
+      timeLimit(36, 36, `plus up to ${inv.travelMonthsMax} months when factory inputs come from far away, already included in the time limit of the offer`),
+    ],
+    complete: rewardVariants("work", `on deliveries of the goods to ${dest}`, { share: tier.money }),
+    completeNote: scaledMoney(ref),
+    failure: [
+      `You pay for the ${t.factories === 2 ? "factories" : "factory"}: ${money(factory[0], factory[0])}, ${money(factory[1], factory[1])} or ${money(factory[2], factory[2])} each<small>twice the build price in ${state.year}, by kind of factory</small>`,
+      `${steps(inv.fine[0], inv.fine[1], tier.money)} fine<small>smaller for a smaller target, like the reward</small>`,
+      `−${inv.reputation[0]} to −${inv.reputation[1]} % reputation in the town`,
+    ],
+    failureNote: "Added goods demands are removed again. Factories already built stay, no fine if building fails.",
   };
 }
 
 // ---- New Market
 
 function marketRules() {
-  const range = byRisk([[15, 45], [45, 150], [55, 190], [70, 225]]);
+  const tier = getTier();
+  const range = [45, 150];
   const ref = (range[0] + range[1]) / 2 * 1.5;
   return {
     offer: [
       "An industry makes goods that no town in its region asks for: its nearest town and the two next ones.",
       "A town of the region would ask for that kind of goods at its next level.<small>The district must ask for fewer than three kinds of goods.</small>",
       "Of several industries making the goods, the offer names the one nearest the town.",
-      "One New Market per town at a time; each town and goods at most once per game year.",
+      "One New Market per town at a time, each town and goods at most once per game year.",
     ],
     accept: ["A new demand for the goods appears in the town.<small>One of its districts (residential, commercial or industrial, by kind of goods) starts asking for them.</small>"],
     task: [
@@ -724,15 +1067,21 @@ function marketRules() {
       "Goods from any source count.",
       timeLimit(24, 36),
     ],
-    complete: [both(steps(30, 80), XP_TOWN), "The new demand stays in the town for good."],
+    complete: [both(steps(30, 80, tier.money), XP_TOWN), "The new demand stays in the town for good."],
     completeNote: scaledMoney(ref),
-    failure: [`${steps(40, 80)} fine<small>scaled like the reward, at most three quarters of it</small>`, "−10 to −50 % reputation in the town", "The new demand is removed from the town again."],
+    failure: [`${steps(40, 80, tier.money)} fine<small>scaled like the reward, at most three quarters of it</small>`, "−10 to −50 % reputation in the town", "The new demand is removed from the town again."],
   };
 }
 
 // ---- Transfer Hub
 
 function hubRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { towns: "2 towns (3 if your hub already reaches 2)", share: 0.03, months: [30, 36], boost: "18–27 months" },
+    medium: { towns: "2–3 towns", share: 0.1, months: [24, 36], boost: "24–36 months" },
+    hard: { towns: "3 towns", share: 0.25, months: [24, 30], boost: "36–54 months" },
+  });
   return {
     offer: [
       "A town with at least 300 residents and a station of yours where a passenger line stops.",
@@ -740,19 +1089,25 @@ function hubRules() {
       "The same town comes back at most once per game year.",
     ],
     task: [
-      "One station, or stations within 300 m of it, with direct lines to 2–3 other towns (the offer names how many).",
-      `Transfers at the hub.<small>${ridesTarget([0.05, 0.1, 0.15, 0.2], 15, 400, "the residents of the smallest of the 2–3 towns: the towns the hub already reaches, then the nearest")}. Set with the offer; it does not change.</small>`,
+      `One station, or stations within 300 m of it, with direct lines to ${t.towns}.`,
+      `Transfers at the hub.<small>${ridesTarget(t.share, 15, 400, "the residents of the smallest of those towns (reached first, then nearest)")}. Set with the offer, it does not change.</small>`,
       "A transfer: a passenger between two other towns boarding at the hub. Counts only while the hub reaches enough towns.",
-      timeLimit(24, 36),
+      timeLimit(t.months[0], t.months[1]),
     ],
-    complete: ["2× income on the lines from the hub to the other towns for 24–36 months", "10–30 % reputation in the town", XP_TOWN],
-    failure: [`${steps(40, 80)} fine`, "−10 to −50 % reputation in the town"],
+    complete: [`2× income on the lines from the hub to the other towns for ${t.boost}`, "10–30 % reputation in the town", XP_TOWN],
+    failure: [`${steps(40, 80, tier.money)} fine`, "−10 to −50 % reputation in the town"],
   };
 }
 
 // ---- World Exposition
 
 function expositionRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { origins: 3, visitors: 0.05 },
+    medium: { origins: 4, visitors: 0.1 },
+    hard: { origins: 5, visitors: 0.18 },
+  });
   return {
     offer: [
       "A town with at least 500 residents.",
@@ -763,19 +1118,26 @@ function expositionRules() {
     offerNote: "The host is picked at random among the five biggest towns that qualify.",
     accept: ["A free marketing campaign in the town for the whole exposition."],
     task: [
-      `Bring visitors to the town.<small>${ridesTarget([0.05, 0.1, 0.15, 0.2], 60, 1500, "the residents of the 6 towns nearest to it together")}.</small>`,
-      "From at least 4 other towns, with at least 10 visitors each.",
+      `Bring visitors to the town.<small>${ridesTarget(t.visitors, 60, 1500, "the residents of the 6 towns nearest to it together")}.</small>`,
+      `From at least ${t.origins} other towns, with at least 10 visitors each.`,
       "A visitor is a passenger arriving by your lines from another town, counted for the town where the trip started. Each arrival counts.",
       timeLimit(18, 18, "Visitors count from the day you accept."),
     ],
-    complete: [both(steps(30, 80), XP_TOWN), "10–20 % reputation in up to 6 towns that sent the most visitors"],
-    failure: [`${steps(20, 40)} fine`, "−10 to −40 % reputation in the town"],
+    complete: [both(steps(30, 80, tier.money), XP_TOWN), "10–20 % reputation in up to 6 towns that sent the most visitors"],
+    failure: [`${steps(20, 40, tier.money)} fine`, "−10 to −40 % reputation in the town"],
   };
 }
 
 // ---- Non-stop Express
 
 function expressRules() {
+  const tier = getTier();
+  const t = byTier({
+    easy: { rides: 0.1, months: [30, 36], boost: 60 },
+    medium: { rides: 0.2, months: [24, 36], boost: 84 },
+    hard: { rides: 0.4, months: [24, 30], boost: 120 },
+  });
+  const boostText = years(t.boost);
   return {
     offer: [
       "Two towns with at least 500 residents each, at least 5 km apart.",
@@ -783,36 +1145,39 @@ function expressRules() {
       "The same pair comes back at most once per game year.",
     ],
     offerNote: "The pair whose smaller town is the biggest is offered first.",
-    accept: [`Upfront money: ${steps(20, 50)}`],
+    accept: [`Upfront money: ${steps(20, 50, tier.money)}`],
     task: [
-      "A train line with stops only in the two towns; several stations in a town are fine.",
-      `Carry passengers between the towns on it.<small>${ridesTarget([0.1, 0.2, 0.3, 0.4], 100, 2000, "the smaller town's residents")}.</small>`,
+      "A train line with stops only in the two towns, several stations in a town are fine.",
+      `Carry passengers between the towns on it.<small>${ridesTarget(t.rides, 100, 2000, "the smaller town's residents")}.</small>`,
       "Each boarding counts.",
-      timeLimit(24, 36),
+      timeLimit(t.months[0], t.months[1]),
     ],
-    complete: ["2× income on rides between the towns, on every non-stop line between them, for 7 years", XP_EACH],
+    complete: [`2× income on rides between the towns, on every non-stop line between them, for ${boostText}`, XP_EACH],
     important: {
-      intro: "The express must stay non-stop for all 7 years. The bonus is at risk when:",
+      intro: `The express must stay non-stop for all ${boostText}. The bonus is at risk when:`,
       items: [
         "the line gets a stop outside the two towns,",
         "a stop no longer serves its town,",
         "the line is removed.",
       ],
-      outro: "Then 30 days to fix it; after that the bonus ends for good, without a penalty.",
+      outro: "Then 30 days to fix it, after that the bonus ends for good, without a penalty.",
     },
-    failure: ["You repay the upfront money", `${steps(40, 80)} fine`, "−10 to −40 % reputation in each town"],
+    failure: ["You repay the upfront money", `${steps(40, 80, tier.money)} fine`, "−10 to −40 % reputation in each town"],
   };
 }
 
 // ---- Highway Concession
 
+const highwayTierOf = d => d < 8000 ? "easy" : d < 12000 ? "medium" : "hard";
 const perLane = d => {
   const hw = MOD.highway;
-  return Math.round(d * (hw.buildPerMetreAndLane * state.infraCost + hw.upkeepPerMetreAndLane * state.infraMaint) * hw.margin / 12 / 1000) * 1000;
+  const margin = hw.marginByTier[highwayTierOf(d)];
+  return Math.round(d * (hw.buildPerMetreAndLane * state.infraCost + hw.upkeepPerMetreAndLane * state.infraMaint) * margin / 12 / 1000) * 1000;
 };
 
 function highwayRules() {
-  const hw = MOD.highway;
+  const hw = MOD.highway, tier = getTier();
+  const months = byTier(hw.monthsByTier);
   const lanesText = hw.lanes.map(([from, lanes], i) => {
     const to = hw.lanes[i + 1] ? hw.lanes[i + 1][0] : null;
     const range = to ? (from === 0 ? `under ${fmtInt(to)}` : `${fmtInt(from)}–${fmtInt(to - 1)}`) : `${fmtInt(from)} or more`;
@@ -823,16 +1188,17 @@ function highwayRules() {
     offer: [
       `Two towns with at least ${n(hw.minResidents)} residents each.`,
       `Their centres at least <span class="num">${hw.minDistance / 1000} km</span> apart in a straight line.`,
+      "Straight-line distance picks the tier: under 8 km is Easy, 8–12 km is Medium, 12 km or more is Hard.",
       "No highway links them yet, and highways are available in the game year.",
       "The same two towns are offered at most once per game year.",
     ],
     task: [
       "Build a highway between the two towns: you can drive from one to the other and back on highway.",
-      `Outside the towns the road is highway all the way; ordinary roads only to get from a town onto the highway, at most <span class="num">${hw.accessMaxLength / 1000} km</span> each.`,
+      `Outside the towns the road is highway all the way, ordinary roads only to get from a town onto the highway, at most <span class="num">${hw.accessMaxLength / 1000} km</span> each.`,
       `The route is at most <span class="num">${hw.maxDetour}×</span> the straight line between the towns.`,
       ...lanesText,
       "The lanes are set in the offer and stay the same when the towns grow. The towns pay for the lanes they asked for, not for extra ones.",
-      timeLimit(hw.contractMonths[0], hw.contractMonths[1]),
+      timeLimit(months[0], months[1]),
     ],
     complete: [`Monthly payments for ${hw.years} years from the day the highway opens, as long as it stays open (table below)`, XP_EACH],
     important: {
@@ -846,20 +1212,23 @@ function highwayRules() {
       ],
       outro: `A cut highway is paid for ${hw.graceDays} more days. Not reconnected by then, the payments stop for good. There is no fine.`,
     },
-    failure: [`${steps(hw.fine[0], hw.fine[1])} fine`, `−${hw.reputation[0]} to −${hw.reputation[1]} % reputation in each town`],
+    failure: [`${steps(hw.fine[0], hw.fine[1], tier.money)} fine`, `−${hw.reputation[0]} to −${hw.reputation[1]} % reputation in each town`],
   };
 }
 
 function highwayExtra() {
   const hw = MOD.highway;
-  const rows = hw.distances.map(d => `<tr><td class="num">${(d / 1000).toFixed(0)} km</td>${[1, 2, 3].map(lanes => {
-    const month = perLane(d) * lanes;
-    return `<td><span class="num">${fmtMoney(month)}</span><span class="sub num">${fmtMoney(month * hw.years * 12)} in all</span></td>`;
-  }).join("")}</tr>`).join("");
+  const rows = hw.distances.map(d => {
+    const tLabel = TIERS_BY_ID[highwayTierOf(d)].label;
+    return `<tr><td class="num">${(d / 1000).toFixed(0)} km<span class="sub">${tLabel}</span></td>${[1, 2, 3].map(lanes => {
+      const month = perLane(d) * lanes;
+      return `<td><span class="num">${fmtMoney(month)}</span><span class="sub num">${fmtMoney(month * hw.years * 12)} in all</span></td>`;
+    }).join("")}</tr>`;
+  }).join("");
   return {
     html: `<div class="extra">
       <h3>Monthly payments (examples)</h3>
-      <p class="hint">By the straight-line distance between the town centres, not by the road you build. Payments do not rise with the years.</p>
+      <p class="hint">By the straight-line distance between the town centres, not by the road you build. Distance sets the tier (under 8 km Easy, 8–12 km Medium, 12 km or more Hard). Payments do not rise with the years.</p>
       <div class="table-scroll"><table>
         <thead><tr><th>Straight line</th><th>1 lane</th><th>2 lanes</th><th>3 lanes</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -871,6 +1240,8 @@ function highwayExtra() {
 // ---- Industry Partnership
 
 function partnershipRules() {
+  const tier = getTier();
+  const perkMonths = byTier({ easy: 9, medium: 12, hard: 18 });
   return {
     offer: [
       "A factory nobody serves: nothing shipped from it or delivered to it in the last year.",
@@ -884,11 +1255,11 @@ function partnershipRules() {
       timeLimit(18, 30),
     ],
     complete: [
-      `A vehicle perk for 12 months, by factory:<small>Furniture factory: +5 % comfort in all vehicles<br>Chemical plant: −10 % pollution from all vehicles<br>Tire factory: −10 % noise from road vehicles<br>Textile factory: +10 % comfort in trains<br>Glass works: +10 % comfort in buses and trams<br>Oil refinery: −10 % pollution from road vehicles<br>Vehicle factory: +5 % top speed of road vehicles<br>Machine factory: +5 % top speed of trains</small>`,
+      `A vehicle perk for ${perkMonths} months, by factory:<small>Furniture factory: +5 % comfort in all vehicles<br>Chemical plant: −10 % pollution from all vehicles<br>Tire factory: −10 % noise from road vehicles<br>Textile factory: +10 % comfort in trains<br>Glass works: +10 % comfort in buses and trams<br>Oil refinery: −10 % pollution from road vehicles<br>Vehicle factory: +5 % top speed of road vehicles<br>Machine factory: +5 % top speed of trains</small>`,
       "10–30 % reputation in the nearest town",
     ],
     completeNote: "All vehicles of that kind, new ones within a week.",
-    failure: [`${steps(10, 20)} fine`, "−10 to −30 % reputation in the nearest town"],
+    failure: [`${steps(10, 20, tier.money)} fine`, "−10 to −30 % reputation in the nearest town"],
   };
 }
 
@@ -898,7 +1269,7 @@ function renderDetail() {
   const extra = type.extra ? type.extra() : null;
   const time = r.task.find(i => i && i.time);
   el("detail").innerHTML = head(type, time) + `<div class="sections">
-    ${section("offer", "When it is offered", type.rank ? [`Your company has the rank ${type.rank} or higher.`, ...r.offer] : r.offer, r.offerNote)}
+    ${section("offer", "When it is offered", type.level > 1 ? [`Subsidy reputation Level ${type.level} or higher.`, ...r.offer] : r.offer, r.offerNote)}
     ${section("accept", "On acceptance", r.accept)}
     ${section("task", "To fulfil", r.task.filter(i => i !== time))}
     ${r.important ? `<aside class="important"><h3>Important</h3><p>${r.important.intro}</p><ul>${r.important.items.map(i => `<li>${i}</li>`).join("")}</ul><p>${r.important.outro}</p></aside>` : ""}
@@ -911,7 +1282,7 @@ function renderDetail() {
 // The list is built once, so its scroll position stays when the details change.
 el("tiles").innerHTML = TYPES.map(t => `
   <button type="button" class="tile" data-id="${t.id}" aria-expanded="false" aria-controls="detail">
-    ${icon(t.id)}
+    ${icon(t)}
     <span class="tile-text"><span class="name">${t.name}</span><span class="pitch">${t.pitch}</span></span>
     <span class="chev" aria-hidden="true">›</span>
   </button>`).join("");
@@ -926,6 +1297,8 @@ function renderSettings() {
   el("difficulty").innerHTML = MOD.presets.map(p =>
     `<button type="button" data-id="${p.id}" aria-pressed="${!!preset && preset.id === p.id}">${p.label}</button>`).join("")
     + (preset ? "" : `<button type="button" aria-pressed="true" disabled>Custom</button>`);
+  el("tier").innerHTML = MOD.tiers.map(t =>
+    `<button type="button" data-tier="${t.id}" aria-pressed="${state.tier === t.id}">${t.label}</button>`).join("");
   el("year-out").textContent = state.year;
   el("inflation").textContent = `money ×${inflationAt(state.year).toFixed(2)}`;
   for (const id of ["risk", "infraCost", "infraMaint", "productivity"]) el(id).value = state[id];
@@ -941,6 +1314,7 @@ function fillSelect(id, values, label) {
   el(id).innerHTML = values.map(v => `<option value="${v}">${label(v)}</option>`).join("");
 }
 fillSelect("risk", [0, 1, 2, 3], v => MOD.presets[v].label);
+el("tier-tip").innerHTML = tip(TIP.tier);
 el("inflation-tip").innerHTML = tip(TIP.inflation);
 el("risk-tip").innerHTML = tip(TIP.risk);
 fillSelect("infraCost", MOD.scales, v => `×${v}`);
@@ -954,10 +1328,52 @@ el("difficulty").addEventListener("click", e => {
   Object.assign(state, { risk, infraCost, infraMaint, productivity });
   render();
 });
+el("tier").addEventListener("click", e => {
+  const button = e.target.closest("button[data-tier]");
+  if (!button) return;
+  state.tier = button.dataset.tier;
+  render();
+});
 el("year").addEventListener("input", e => { state.year = Number(e.target.value); render(); });
 for (const id of ["risk", "infraCost", "infraMaint", "productivity"]) {
   el(id).addEventListener("change", e => { state[id] = Number(e.target.value); render(); });
 }
+
+// Rows from TYPE_DIFFICULTY in subsidy_manager_data.lua (4 base-game subsidies + 22 mod types).
+const TIER_ROWS = [
+  { name: "Connect Towns", base: true, rows: ["Towns under 4 km apart", "Towns 4 to 10 km apart", "Towns 10 km or more apart"] },
+  { name: "Supply Industry", base: true, rows: ["10 to 50 units, more time", "50 to 100 units", "150 to 300 units, half the time"] },
+  { name: "Supply Town", base: true, rows: ["Up to 30 units", "31 to 74 units", "75 units or more"] },
+  { name: "Transport Workers", base: true, rows: ["Nearest town under 1.5 km away", "Nearest town 1.5 to 3 km away", "Nearest town 3 km or more away"] },
+  ...([
+    { id: "eco_contract", rows: ["About 15 % of the industry's output", "About 40 % of the industry's output", "About 75 % of the industry's output"] },
+    { id: "farm_town", rows: ["Grow to Hamlet", "Grow to Large Hamlet", "Grow to Small Village"] },
+    { id: "fishing_town", rows: ["Grow to Hamlet", "Grow to Large Hamlet", "Grow to Small Village"] },
+    { id: "forgotten_town", rows: ["Grow 1 level, few passengers", "Grow 2 levels, more passengers", "Grow 3 levels, many passengers"] },
+    { id: "forgotten_town_industry", rows: ["One factory, inputs from 4 km away", "One factory and a second town", "Two linked factories"] },
+    { id: "highway_concession", rows: ["Towns under 8 km apart", "Towns 8 to 12 km apart", "Towns 12 km or more apart"] },
+    { id: "industry_expansion", rows: ["Run its one boost", "Run 2 boosts together", "Run 3 or more boosts together"] },
+    { id: "industry_partnership", rows: ["About 15 % of the industry's output", "About 40 % of the industry's output", "About 75 % of the industry's output"] },
+    { id: "investment_contract", rows: ["About 15 % of the town's demand", "About 40 % of the town's demand", "About 75 % of the town's demand"] },
+    { id: "island_town", rows: ["Grow to Hamlet", "Grow to Large Hamlet", "Grow to Small Village"] },
+    { id: "mountain_town", rows: ["Grow to Hamlet, more time", "Grow to Hamlet", "Grow to Hamlet, less time"] },
+    { id: "new_market", rows: ["About 15 % of what can be delivered", "About 40 % of what can be delivered", "About 75 % of what can be delivered"] },
+    { id: "intercity_express", rows: ["Passengers: 10 % of the smaller town", "Passengers: 20 % of the smaller town", "Passengers: 40 % of the smaller town"] },
+    { id: "prospecting_contract", rows: ["About 15 % of the town's demand", "About 40 % of the town's demand", "About 75 % of the town's demand"] },
+    { id: "rail_connection", rows: ["Neighbouring towns, 10 % by train", "Nearby towns, 25 % by train", "Farther towns, 55 % by train"] },
+    { id: "junction_town", rows: ["Hamlet, more time, 5 % by train", "Hamlet, 10 % by train", "Large Hamlet, 20 % by train"] },
+    { id: "regional_network", rows: ["3 towns, trips 15 % of residents", "3–4 towns, trips 25 % of residents", "4 towns, trips 35 % of residents"] },
+    { id: "traffic_relief", rows: ["Flow +15 % for 30 days", "Flow +20 % for 60 days", "Flow +25 % for 90 days"] },
+    { id: "tram_network", rows: ["2 stops, 15 % of residents", "3 stops, 35 % of residents", "4 stops, 75 % of residents"] },
+    { id: "transfer_hub", rows: ["Lines to 2 towns, 3 % of residents transfer", "Lines to 2–3 towns, 10 % of residents transfer", "Lines to 3 towns, 25 % of residents transfer"] },
+    { id: "workers_settlement", rows: ["30 % of residents at the industries", "50 % of residents at the industries", "60 % of residents at the industries"] },
+    { id: "world_exposition", rows: ["Visitors from 3 towns", "Visitors from 4 towns", "Visitors from 5 towns"] },
+  ].map(entry => ({ name: TYPES.find(t => t.id === entry.id).name, rows: entry.rows })).sort((a, b) => a.name.localeCompare(b.name, "en"))),
+];
+el("tier-table-body").innerHTML = TIER_ROWS.map(row => `<tr>
+  <td>${row.name}${row.base ? `<span class="base-tag">Base game</span>` : ""}</td>
+  <td>${row.rows[0]}</td><td>${row.rows[1]}</td><td>${row.rows[2]}</td>
+</tr>`).join("");
 el("tiles").addEventListener("click", e => {
   const tile = e.target.closest(".tile");
   if (!tile) return;
@@ -974,11 +1390,76 @@ el("tiles").addEventListener("click", e => {
   }
 });
 
-// Height of the sticky settings bar, for the sticky list below it.
+// Heights of the sticky menu and settings bar: the settings bar sticks below the menu, the details scroll to below both.
+const menu = document.querySelector(".menu");
 const bar = document.querySelector(".settings");
-new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px")).observe(bar);
+const setBarHeights = () => {
+  document.documentElement.style.setProperty("--menu-h", menu.offsetHeight + "px");
+  document.documentElement.style.setProperty("--bar-h", menu.offsetHeight + bar.offsetHeight + "px");
+};
+const barObserver = new ResizeObserver(setBarHeights);
+barObserver.observe(menu);
+barObserver.observe(bar);
+setBarHeights();
 
-const fromHash = location.hash.slice(1);
-if (TYPES.some(t => t.id === fromHash)) state.open = fromHash;
+// The menu shows one part of the guide at a time. The address keeps it as #part, so a link opens that part. Any id
+// inside a part (#changelog, a version like #v2-0-0) opens the part it is in, a subsidy's id opens Subsidies with it.
+const PANELS = [...document.querySelectorAll(".panel")];
+const MENU = [...menu.querySelectorAll("a")].map(a => ({ a, panel: el(a.hash.slice(1))?.closest(".panel") }));
+history.scrollRestoration = "manual";
+
+const hashId = hash => { try { return decodeURIComponent(hash.slice(1)); } catch (e) { return hash.slice(1); } };
+const knownId = id => TYPES.some(t => t.id === id) || !!(id && el(id) && el(id).closest(".panel"));
+
+// The part and the element to scroll to for the current address. No element: the top of the part.
+function readHash() {
+  const id = hashId(location.hash);
+  if (TYPES.some(t => t.id === id)) {
+    state.open = id;
+    return { panel: el("subsidies"), target: null };
+  }
+  const target = id ? el(id) : null;
+  const panel = target && target.closest(".panel");
+  if (!panel) return { panel: PANELS[0], target: null };
+  return { panel, target: target === panel || target === panel.firstElementChild ? null : target };
+}
+
+function showPart(scroll) {
+  const { panel, target } = readHash();
+  for (const p of PANELS) p.hidden = p !== panel;
+  el("intro").hidden = panel.id !== "subsidies";
+  for (const { a, panel: p } of MENU) {
+    if (p !== panel) { a.removeAttribute("aria-current"); continue; }
+    a.setAttribute("aria-current", "true");
+    // On a narrow screen the menu scrolls sideways: keep the shown part in sight.
+    const box = a.parentElement, r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.left < b.left || r.right > b.right) box.scrollLeft += r.left - b.left - 16;
+  }
+  if (target && target.tagName === "DETAILS") target.open = true;
+  if (!scroll) return;
+  if (target) {
+    target.scrollIntoView({ block: "start" });
+    return;
+  }
+  // The part starts right below the menu: scroll up to there if the page is further down, stay put otherwise.
+  const start = document.querySelector("header.top").getBoundingClientRect().bottom + window.scrollY;
+  if (window.scrollY > start) window.scrollTo(0, start);
+}
+
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !knownId(hashId(a.hash))) return;
+  e.preventDefault();
+  if (location.hash !== a.hash) history.pushState(null, "", a.hash);
+  showPart(true);
+  render();
+});
+const onAddressChange = () => { showPart(true); render(); };
+window.addEventListener("popstate", onAddressChange);
+window.addEventListener("hashchange", onAddressChange);
+
+showPart(false);
 render();
+// The browser jumps to #part on its own while the page loads: line it up with the menu once everything is in.
+if (el(hashId(location.hash))) window.addEventListener("load", () => showPart(true), { once: true });
 </script>
