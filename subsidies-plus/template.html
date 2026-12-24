@@ -189,8 +189,8 @@
         <tr><td>Fulfilled</td><td class="num pts-good">+1</td><td class="num pts-good">+2</td><td class="num pts-good">+3</td></tr>
         <tr><td>Failed</td><td class="num pts-bad">−6</td><td class="num pts-bad">−7</td><td class="num pts-bad">−8</td></tr>
         <tr><td>Deadline extended<span class="note">Adds 25 % more time once per subsidy, for half the fine (capped at a quarter of the reward money, or scaled by era and tier if there is no fine) and points</span></td><td class="num pts-bad">−1</td><td class="num pts-bad">−2</td><td class="num pts-bad">−3</td></tr>
-        <tr><td>Offer declined</td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td></tr>
-        <tr><td>Offer expired</td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td></tr>
+        <tr><td>Offer declined<span class="note">Only with the mod setting Reputation loss for declined offers on. Free by default.</span></td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td><td class="num pts-bad">−0.5</td></tr>
+        <tr><td>Offer expired<span class="note">Only with the mod setting Reputation loss for declined offers on. Free by default.</span></td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td><td class="num pts-bad">−0.25</td></tr>
       </tbody>
     </table>
   </div>
@@ -244,6 +244,7 @@
     <li>Settlement subsidies (Off / On, default On): switches all settlement subsidies on or off together.<span class="note">Settlements come by their own timer.</span></li>
     <li>Settlements at a time (1–4 or No limit, default 2): how many settlement subsidies can be open at once, offered or running.</li>
     <li>Subsidies at a time (2–7, default 4): base max active subsidies before Subsidy Office modules.</li>
+    <li>Reputation loss for declined offers (Off / On, default Off): on, a declined offer costs 0.5 points of subsidy reputation and an expired one 0.25.</li>
     <li>Each new subsidy type has its own On/Off switch.</li>
   </ul>
 </section>

@@ -4,6 +4,11 @@ The full changelog, shown on https://darthbane426.github.io/subsidies-plus/#chan
 file; the "Unreleased" section stays off the page until it gets its version number). The mod.io changelog is short:
 the new subsidies, then "Tweaks and bug fixes" with a link to the page.
 
+## 2.0.1
+### Subsidy reputation
+- Declining an offer or letting it run out no longer costs subsidy reputation, also in games already running.
+- New setting "Reputation loss for declined offers", off by default. On, a declined offer costs 0.5 points and one left to run out 0.25, as in 2.0.0.
+
 ## 2.0.0
 ### New subsidies
 - Forgotten Town: a town nobody has served for five years asks to come back to life. Carry its people, bring the goods it starts asking for and help it grow 1, 2 or 3 levels. Offered once you serve at least a third of the towns.
